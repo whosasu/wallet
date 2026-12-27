@@ -1,6 +1,6 @@
 /* Flight mode: keeps a copy of the app on the phone. Bump the name with every release. */
-const CACHE = 'wallet-4.1.0';
-const FILES = ['./', 'manifest.json', 'icon-180.png', 'icon-512.png', 'intro.mp4?5'];
+const CACHE = 'wallet-4.2.0';
+const FILES = ['./', 'manifest.json', 'icon-180.png', 'icon-512.png', 'intro.mp4?6'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
