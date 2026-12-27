@@ -29,7 +29,7 @@ The Home Screen app keeps its own data, separate from the Safari tab. Log in the
 - **Account:** a name and a five digit PIN. Create it on the device that has the right cards, then log in on the others: logging in replaces the cards on that device. After that, changes travel both ways, also those made without internet.
 - **Opening film:** the filmed cards turn into the real ones halfway through. It is left out when Reduce Motion is on. If iPhone blocks the film in Low Power Mode, only the cards fly in.
 - **Card panel:** tap the front card. Swipe the card sideways for the next one, pull down to close.
-- **Home stack:** tap a card behind the front one to bring it forward, drag sideways to change card, tap the front card to open it.
+- **Home stack:** shows up to six cards. Tap a card behind the front one to bring it forward, drag sideways to change card, tap the front card to open it.
 - **Loyalty card:** open the Rema 1000 card, add your customer number, and it is drawn as a barcode for the till (Code 128).
 - **Pay:** hold the ring to make a demo payment with the demo card. A web app cannot reach the iPhone card reader, so for real cards the button opens Apple Wallet.
 - **Add card:** pick a design and enter the last four digits. The app never asks for a full card number or CVC.
@@ -48,6 +48,8 @@ The Home Screen app keeps its own data, separate from the Safari tab. Log in the
 - Freezing a real card only marks it in this app. Block the card itself in your bank app.
 - The cards, names and amounts it starts with are made up. The demo card number starts with 8 and fails the card checksum on purpose, so it cannot be used to pay.
 - Names, logos and card designs belong to their owners.
+
+- Tap the version number in Profile to see the screen sizes iPhone gives the app. Useful if something sits wrong at the edges.
 
 ## Release a new version
 

@@ -32,8 +32,8 @@
   --out:cubic-bezier(.16,1,.3,1);--geo:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}
-html.tall,html.tall body{height:var(--H)}
+html,body{height:100%;background:var(--seam,#06060A);overscroll-behavior:none}
+body{overflow:hidden}
 body{position:fixed;inset:0;color:var(--hi);font:400 16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
   font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button,input{font:inherit;color:inherit;background:none;border:0;border-radius:0;letter-spacing:inherit}
@@ -58,13 +58,25 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 #stage.behind~#tabs{opacity:0;transform:translateY(24px)}
 .view{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;
   padding:calc(var(--st) + 8px) var(--sr) calc(var(--bar) + var(--tb) + 28px) var(--sl);visibility:hidden;
-  -webkit-mask-image:linear-gradient(#0000 calc(var(--st) - 16px),#000 calc(var(--st) + 6px),#000 calc(100% - var(--bar) - var(--tb) - 20px),rgb(0 0 0/.12) calc(100% - var(--tb)),#0000);
-  mask-image:linear-gradient(#0000 calc(var(--st) - 16px),#000 calc(var(--st) + 6px),#000 calc(100% - var(--bar) - var(--tb) - 20px),rgb(0 0 0/.12) calc(100% - var(--tb)),#0000)}
+  -webkit-mask-image:linear-gradient(#000 calc(100% - var(--bar) - var(--tb) - 20px),rgb(0 0 0/.12) calc(100% - var(--tb)),#0000);
+  mask-image:linear-gradient(#000 calc(100% - var(--bar) - var(--tb) - 20px),rgb(0 0 0/.12) calc(100% - var(--tb)),#0000)}
 .view::-webkit-scrollbar,.bd::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
 .view.on{visibility:visible}
+#cap{position:absolute;left:0;right:0;top:0;height:calc(var(--st) + 6px);z-index:2;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),#0000);mask-image:linear-gradient(#000 calc(100% - 22px),#0000)}
+#cap canvas{position:absolute;left:0;top:0;width:100%}
+#cap::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:0;transition:opacity .5s}#sky.soft~#cap::after{opacity:.52}
 
-.glass{background:rgb(255 255 255/.08);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+.glass{background:rgb(255 255 255/.08);
   box-shadow:inset 0 1px 0 rgb(255 255 255/.12),inset 0 0 0 .5px rgb(255 255 255/.07);border-radius:26px}
+
+/* Home Screen app. iOS opens it one status bar short of the screen and only grows it when the page itself is as tall as the screen.
+   So here the page is ordinary, unclipped content, 100vh tall: a fixed or clipped one would stay cut off above the home indicator. */
+@media (display-mode:standalone),(display-mode:fullscreen){
+  html{height:100vh;min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}
+  body{position:relative;inset:auto;height:100vh;overflow:visible}
+}
+/* If iOS still refuses, nothing can be drawn below the edge: sit right on it instead of being cut by it. */
+html.cutoff{--tb:8px;--sb:14px}html.cutoff #app{bottom:var(--cut,0px)}
 
 /* ── header & balance ── */
 .hd{display:flex;align-items:center;gap:12px;height:44px}
@@ -90,7 +102,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 /* ── cards ── */
 .stack{position:relative;margin-top:22px;touch-action:pan-y}
 .stack .slot{position:absolute;inset:0 0 auto;transform-origin:50% 100%;transition:transform .42s var(--geo),opacity .3s}
-.stack.drag .slot{transition:none}
+.stack.drag .slot{transition:none;will-change:transform}.tilt.moving{will-change:transform}
+.stack.many{margin-top:14px}.stack.many+.acts{margin-top:16px}
 .card{position:relative;display:block;width:100%;aspect-ratio:1.586;border-radius:22px;perspective:1000px;touch-action:pan-y;cursor:pointer;color:#fff;outline-offset:4px}
 .tilt{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(calc(var(--rx,0)*1deg)) rotateY(calc(var(--ry,0)*1deg));border-radius:22px}
 .tilt.sp{transition:transform .4s var(--spring),--mx .4s var(--spring),--my .4s var(--spring)}
@@ -185,7 +198,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .row.new{animation:rise .3s var(--out) both!important}
 
 /* ── tab bar ── */
-#tabs{position:absolute;left:max(env(safe-area-inset-left,0px),16px);right:max(env(safe-area-inset-right,0px),16px);bottom:var(--tb);height:var(--bar);display:grid;grid-template-columns:repeat(5,1fr);z-index:5;transition:opacity .3s,transform .42s var(--geo);background:rgb(40 40 54/.5)}
+#tabs{position:absolute;left:max(env(safe-area-inset-left,0px),16px);right:max(env(safe-area-inset-right,0px),16px);bottom:var(--tb);height:var(--bar);display:grid;grid-template-columns:repeat(5,1fr);z-index:5;transition:opacity .3s,transform .42s var(--geo);background:rgb(24 24 33/.95)}
+#tabs,#tabs button{touch-action:none}
 #tabs button{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;color:rgb(255 255 255/.7);transition:color .32s}
 #tabs button.on{color:#fff}
 #tabs svg{width:21px;height:21px}
@@ -193,6 +207,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .pl{transition:transform .32s var(--geo)}.pg{transition:transform .54s var(--geo)}
 .pl::before,.pg::before{content:"";position:absolute;inset:0 5px;border-radius:999px}
 .pl::before{background:var(--accent);box-shadow:inset 0 1px 0 rgb(255 255 255/.35)}
+.moving .pl,.moving .pg{will-change:transform}
 .pg::before{background:var(--accent);filter:blur(15px);opacity:.75}
 
 /* ── screens ── */
@@ -239,10 +254,11 @@ h1.ti{font-size:30px;letter-spacing:-.02em;line-height:44px}
 
 /* ── sheets ── */
 .layer{position:absolute;inset:0;z-index:20}
-.scrim{position:absolute;inset:0;background:rgb(6 6 10/0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);transition:background .38s,backdrop-filter .38s linear,-webkit-backdrop-filter .38s linear}
-.layer.on .scrim{background:rgb(6 6 10/.78);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%)}
+.scrim{position:absolute;inset:0;background:rgb(6 6 10/.78);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);opacity:0;transition:opacity .38s}
+.layer.on .scrim{opacity:1}
+.layer~.layer .scrim{background:rgb(6 6 10/.86);-webkit-backdrop-filter:none;backdrop-filter:none}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - var(--st) - 12px);display:flex;flex-direction:column;border-radius:26px 26px 0 0;
-  background:rgb(255 255 255/.085);box-shadow:inset 0 1px 0 rgb(255 255 255/.14);overflow:hidden;will-change:transform}
+  background:#1D1D25;box-shadow:inset 0 1px 0 rgb(255 255 255/.14);overflow:hidden}
 .sheet.full{height:calc(100% - var(--st) - 12px)}
 .grab{flex:none;touch-action:none;padding:8px var(--sr) 0 var(--sl);cursor:grab;position:relative;z-index:2}
 .grab::before{content:"";display:block;width:38px;height:5px;border-radius:9px;background:rgb(var(--k)/.26);margin:0 auto 5px}
@@ -281,7 +297,7 @@ h1.ti{font-size:30px;letter-spacing:-.02em;line-height:44px}
 .cbg,.bgc{position:absolute;inset:0;width:100%;height:100%}.cbg{isolation:isolate;z-index:0}
 .cph{position:absolute;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:calc(var(--st) + 4px) calc(var(--sr) - 2px) 0 calc(var(--sl) - 2px)}
 .cph h1{flex:1;text-align:center;font-size:17px;letter-spacing:-.01em}
-.cph .glass{width:44px;height:44px;border-radius:50%;background:rgb(255 255 255/.16);-webkit-backdrop-filter:none;backdrop-filter:none}
+.cph .glass{width:44px;height:44px;border-radius:50%;background:rgb(255 255 255/.16)}
 .cpb{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;padding-top:calc(var(--st) + 66px);display:flex;flex-direction:column;
   -webkit-mask-image:linear-gradient(#0000 calc(var(--st) + 40px),#000 calc(var(--st) + 62px));mask-image:linear-gradient(#0000 calc(var(--st) + 40px),#000 calc(var(--st) + 62px))}
 .cpb::-webkit-scrollbar,.cpc::-webkit-scrollbar{display:none}
@@ -296,7 +312,7 @@ h1.ti{font-size:30px;letter-spacing:-.02em;line-height:44px}
 .cpbal span{display:block;font-size:14px;color:rgb(255 255 255/.66)}
 .cpbal .bal{font-size:36px;height:44px;line-height:44px;margin:0}
 .cpbal .mo{flex:none;text-align:right}.cpbal .mo b{display:block;font-weight:600;font-size:17px;height:44px;line-height:54px;white-space:nowrap}
-.cps .acts{margin-top:18px}.cps .act .glass{background:rgb(255 255 255/.12);-webkit-backdrop-filter:none;backdrop-filter:none}
+.cps .acts{margin-top:18px}.cps .act .glass{background:rgb(255 255 255/.12)}
 .dt{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .36s var(--geo),opacity .26s}.dt.on{grid-template-rows:1fr;opacity:1}.dt>div{overflow:hidden;min-height:0}
 .box{border-radius:26px;background:rgb(255 255 255/.065);box-shadow:inset 0 1px 0 rgb(255 255 255/.07);padding:6px 16px;margin-top:20px}
 .box.tx{padding:8px 16px}.dt .box{margin-top:18px}
@@ -318,7 +334,7 @@ h1.ti{font-size:30px;letter-spacing:-.02em;line-height:44px}
 .short{margin-top:28px;padding:16px 22px;display:flex;justify-content:space-between;gap:24px;width:100%;align-items:baseline}
 .short b{font-size:20px;white-space:nowrap}
 
-#toast{position:absolute;top:calc(var(--st) + 8px);left:64px;right:64px;z-index:60;min-height:44px;display:flex;align-items:center;justify-content:center;gap:9px;padding:8px 18px;font-size:14px;font-weight:500;line-height:1.25;border-radius:26px;background:rgb(34 34 64/.86);opacity:0;transform:translateY(-14px) scale(.96);transition:opacity .25s,transform .4s var(--spring);pointer-events:none}
+#toast{position:absolute;top:calc(var(--st) + 8px);left:64px;right:64px;z-index:60;min-height:44px;display:flex;align-items:center;justify-content:center;gap:9px;padding:8px 18px;font-size:14px;font-weight:500;line-height:1.25;border-radius:26px;background:rgb(38 37 66/.97);opacity:0;transform:translateY(-14px) scale(.96);transition:opacity .25s,transform .4s var(--spring);pointer-events:none}
 #toast.on{opacity:1;transform:none}#toast svg{width:17px;height:17px}
 
 /* the film sits between the sky and the page, so the real cards fly in front of it */
@@ -326,12 +342,12 @@ h1.ti{font-size:30px;letter-spacing:-.02em;line-height:44px}
 #vid{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
 .hush #stage,.hush #tabs,.hush .view.on{visibility:hidden}
 .film #hroot>:not(#stack),.film #tabs{opacity:0}.flying #hroot>*,.flying #tabs{transition:none}
-.flying .view{overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - var(--bar) - var(--tb) - 20px),rgb(0 0 0/.12) calc(100% - var(--tb)),#0000);mask-image:linear-gradient(#000 calc(100% - var(--bar) - var(--tb) - 20px),rgb(0 0 0/.12) calc(100% - var(--tb)),#0000)}
+.flying .view{touch-action:none}.flying #cap{visibility:hidden}.flying #stack{will-change:opacity}
 /* ── log in ── */
 #gate{position:absolute;inset:0;z-index:90;outline:0}#gate[hidden]{display:none}
-.gs{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--st) + 8px) var(--sr) calc(var(--sb) + 14px) var(--sl);overflow:hidden auto;scrollbar-width:none}
+.gs{position:absolute;inset:0;overscroll-behavior:contain;display:flex;flex-direction:column;padding:calc(var(--st) + 8px) var(--sr) calc(var(--sb) + 14px) var(--sl);overflow:hidden auto;scrollbar-width:none}
 .gs>*{flex:none}.gs h1{font-size:32px;line-height:1.14;letter-spacing:-.025em}.gs p{font-size:16px;line-height:1.42;color:rgb(255 255 255/.74);margin-top:10px}.gs p b{color:#fff;font-weight:600}
-.gx{margin-left:-2px}.gx .glass{width:44px;height:44px;background:rgb(255 255 255/.14);-webkit-backdrop-filter:none;backdrop-filter:none}
+.gx{margin-left:-2px}.gx .glass{width:44px;height:44px;background:rgb(255 255 255/.14)}
 #stage.behind{transition:transform .42s var(--geo),opacity .15s ease-out}
 .gw{text-align:center}.gw h1{margin-top:auto}.gw p{max-width:320px;margin:12px auto 26px}
 .gfan{position:relative;height:270px;margin:min(6vh,52px) 0 0}.gfan .mini{position:absolute;left:50%;top:46px;width:250px;height:158px;border-radius:18px;margin-left:-125px;transform-origin:50% 135%;transform:rotate(var(--r)) translateY(calc(var(--i)*13px));box-shadow:0 22px 44px rgb(0 0 0/.42),inset 0 1px 0 rgb(255 255 255/.25);animation:deal .8s var(--out) both;animation-delay:calc(var(--i)*70ms + 80ms)}
@@ -420,6 +436,7 @@ select.bigin{font-size:17px;-webkit-appearance:none;appearance:none;color:var(--
     <section class="view" id="v-insights" aria-label="Insights"></section>
     <section class="view" id="v-profile" aria-label="Profile"></section>
   </main>
+  <div id="cap" aria-hidden="true"><canvas></canvas></div>
   <nav id="tabs" class="glass" style="--t:0" aria-label="Main menu"></nav>
   <div id="layers"></div>
   <div id="toast" class="glass" role="status" aria-live="polite"></div>
@@ -427,7 +444,7 @@ select.bigin{font-size:17px;-webkit-appearance:none;appearance:none;color:var(--
 </div>
 <script>
 (()=>{'use strict';
-const VERSION='4.0.0', KEY='glod.v1', LOW=10000, DAY=864e5, NB='\u00a0';
+const VERSION='4.1.0', KEY='glod.v1', LOW=10000, DAY=864e5, NB='\u00a0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)'), D=ms=>RM.matches?1:ms;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -546,10 +563,11 @@ const kr=(o,sign)=>{const[a,b]=parts(o),c=CUR[cur()];return(o<0?'−':sign&&o>0?
 function num(s){s=String(s??'').replace(/[\s\u00a0\u202f']/g,'').replace(/[\u2212\u2013]/g,'-').replace(/^(nok|kr|usd|eur|sek|dkk|[$€£])|(nok|kr|usd|eur|sek|dkk|[$€£])$/gi,'');if(!/\d/.test(s)||/[^\d.,()+\-]/.test(s))return null;
   const neg=/^\(|^-|-$/.test(s);s=s.replace(/[()+\-]/g,'');const m=/[.,](\d{1,2}|\d{4,})$/.exec(s);let i=s,f='';if(m){i=s.slice(0,m.index);f=m[1]}i=i.replace(/[.,]/g,'');const v=Math.round(parseFloat((i||'0')+'.'+(f||'0'))*100);return isFinite(v)?(neg?-v:v):null}
 const parse=s=>{const v=num(s);return v==null?null:Math.round(v*rate())};
-const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const DF={},df=(k,o)=>DF[k]??=new Intl.DateTimeFormat('en-GB',o),fHM={hour:'2-digit',minute:'2-digit'},fDM={day:'numeric',month:'short'},fD={weekday:'long',day:'numeric',month:'long'};
+const hm=t=>df('hm',fHM).format(t);
 const dayKey=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
-const dayName=t=>{const n=Math.round((dayKey(Date.now())-dayKey(t))/DAY),d=new Date(t);if(n===0)return'Today';if(n===1)return'Yesterday';return d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})}).replace(',','')};
-const shortDay=t=>{const n=Math.round((dayKey(Date.now())-dayKey(t))/DAY);return n===0?'Today':n===1?'Yesterday':new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const dayName=t=>{const n=Math.round((dayKey(Date.now())-dayKey(t))/DAY),d=new Date(t);if(n===0)return'Today';if(n===1)return'Yesterday';return(d.getFullYear()!==new Date().getFullYear()?df('dy',{...fD,year:'numeric'}):df('d',fD)).format(d).replace(',','')};
+const shortDay=t=>{const n=Math.round((dayKey(Date.now())-dayKey(t))/DAY);return n===0?'Today':n===1?'Yesterday':df('dm',fDM).format(t)};
 const greet=()=>{const h=new Date().getHours();return h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening'};
 const holder=()=>(S.profile.first+' '+S.profile.last).trim();
 const balHTML=(o,pad)=>{let[a,b]=parts(o),z='';const c=CUR[cur()];if(pad!=null){const w=parts(pad)[0];let r=a;while(r.length<w.length){const ch=w[w.length-r.length-1];z=(/\d/.test(ch)?'0':ch)+z;r='0'+r}}
@@ -573,13 +591,15 @@ function textures(){
 /* Soft light as a sum of Gaussians: no edges anywhere, and a touch of noise so 8-bit screens show no steps.
    lights: [rgb, x, y, width, height, strength], all relative to the canvas */
 let grain;function paint(cv,w,h,base,lights){if(!grain){grain=new Float32Array(65536);for(let i=0;i<65536;i++)grain[i]=(Math.random()+Math.random()-1)*1.35+.5}
-  cv.width=w;cv.height=h;const x=cv.getContext('2d'),im=x.createImageData(w,h),o=new Uint32Array(im.data.buffer),L=lights.map(([c,a,b,s,t,k])=>{const g=new Float32Array(w);for(let i=0;i<w;i++)g[i]=Math.exp(-((((i+.5)/w-a)/s)**2));return{c,g,b,t,k}}),flat=(255<<24|base[2]<<16|base[1]<<8|base[0])>>>0;
-  for(let j=0,p=0;j<h;j++){const K=L.map(l=>l.k*Math.exp(-((((j+.5)/h-l.b)/l.t)**2)));if(Math.max(...K)<.0015){o.fill(flat,p,p+w);p+=w;continue}let n=Math.random()*65536|0;
-    for(let i=0;i<w;i++,p++){let r=base[0],g=base[1],b=base[2];for(let q=0;q<L.length;q++){const l=L[q],a=K[q]*l.g[i];r+=(l.c[0]-r)*a;g+=(l.c[1]-g)*a;b+=(l.c[2]-b)*a}
-      r+=grain[n=n+1&65535];g+=grain[n+7919&65535];b+=grain[n+15013&65535];o[p]=255<<24|(b>255?255:b<0?0:b)<<16|(g>255?255:g<0?0:g)<<8|(r>255?255:r<0?0:r)}}
+  cv.width=w;cv.height=h;const x=cv.getContext('2d'),im=x.createImageData(w,h),o=new Uint32Array(im.data.buffer),q=8,nc=Math.ceil(w/q)+1,G=lights.map(l=>Float32Array.from({length:nc},(_,i)=>Math.exp(-(((i*q/w-l[1])/l[3])**2)))),flat=(255<<24|base[2]<<16|base[1]<<8|base[0])>>>0;
+  const line=j=>{const c=new Float32Array(nc*3);let hot=false;for(let i=0;i<nc;i++){c[i*3]=base[0];c[i*3+1]=base[1];c[i*3+2]=base[2]}lights.forEach((l,z)=>{const K=l[5]*Math.exp(-(((j/h-l[2])/l[4])**2));if(K<.0015)return;hot=true;for(let i=0;i<nc;i++)for(let a=K*G[z][i],k=0;k<3;k++)c[i*3+k]+=(l[0][k]-c[i*3+k])*a});return{c,hot}};
+  let A=line(0),B,p=0;for(let j=0;j<h;j+=q,A=B){B=line(j+q);for(let y=j;y<h&&y<j+q;y++){if(!A.hot&&!B.hot){o.fill(flat,p,p+w);p+=w;continue}
+    const v=(y-j)/q,a=A.c,b=B.c;let n=Math.random()*65536|0,X=0,r=a[0]+(b[0]-a[0])*v,g=a[1]+(b[1]-a[1])*v,u=a[2]+(b[2]-a[2])*v;
+    for(let i=3;X<w;i+=3){const r1=a[i]+(b[i]-a[i])*v,g1=a[i+1]+(b[i+1]-a[i+1])*v,u1=a[i+2]+(b[i+2]-a[i+2])*v,dr=(r1-r)/q,dg=(g1-g)/q,du=(u1-u)/q;
+      for(let k=0;k<q&&X<w;k++,X++,p++){n=n+1&65535;const R=r+grain[n],Y=g+grain[n+7919&65535],U=u+grain[n+15013&65535];o[p]=255<<24|(U>255?255:U<0?0:U)<<16|(Y>255?255:Y<0?0:Y)<<8|(R>255?255:R<0?0:R);r+=dr;g+=dg;u+=du}r=r1;g=g1;u=u1}}}
   x.putImageData(im,0,0)}
 const SKY=[[[24,34,214],.62,.16,.95,.30,.62],[[74,33,246],.36,.05,.72,.23,.86],[[128,58,255],.5,-.05,.5,.15,.62]];
-function sky(){const a=$('#app'),k=Math.min(3,devicePixelRatio||1),w=Math.round(a.clientWidth*k),h=Math.round(a.clientHeight*k),c=$('#bloom');if(w&&h&&(c.width!==w||c.height!==h))paint(c,w,h,[6,6,10],SKY)}
+function sky(){const a=$('#app'),k=Math.min(3,devicePixelRatio||1),w=Math.round(a.clientWidth*k),h=Math.round(a.clientHeight*k),c=$('#bloom');if(w&&h&&(c.width!==w||c.height!==h)){paint(c,w,h,[6,6,10],SKY);const t=$('#cap'),e=$('canvas',t);e.width=w;e.height=Math.ceil(t.offsetHeight*k);e.style.height=e.height/k+'px';e.getContext('2d').drawImage(c,0,0)}}
 /* a soft backdrop for full-screen layers */
 function backdrop(el,lights){const c=document.createElement('canvas'),a=$('#app');c.className='bgc';paint(c,Math.round(a.clientWidth/2),Math.round(a.clientHeight/2),[6,6,10],lights);el.prepend(c)}
 let frosted=false;
@@ -650,11 +670,11 @@ function cardHTML(c,extra=''){const cls=`card s-${c.style} ${isLow(c)?'low':''} 
 const miniHTML=(c,st='')=>`<span class="mini s-${c.style} ${isLow(c)?'low':''}" style="${st}"><span class="tex"></span>${artHTML(c.style)}</span>`;
 
 /* Tilt + tap + long press + horizontal drag, shared by every card. */
-function bindCard(el,h){const t=$('.tilt',el);let p=null,timer;
-  const rest=()=>{t.classList.add('sp');for(const[k,v]of[['--rx',0],['--ry',0],['--mx',62],['--my',22]])t.style.setProperty(k,v)};
-  const tilt=e=>{if(RM.matches)return;const r=el.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));
+function bindCard(el,h){const t=$('.tilt',el);let p=null,timer,box=null,cool;
+  const rest=()=>{box=null;t.classList.add('sp');clearTimeout(cool);cool=setTimeout(()=>t.classList.remove('moving'),450);for(const[k,v]of[['--rx',0],['--ry',0],['--mx',62],['--my',22]])t.style.setProperty(k,v)};
+  const tilt=e=>{if(RM.matches)return;if(!box){box=el.getBoundingClientRect();clearTimeout(cool);t.classList.add('moving')}const r=box,x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));
     t.classList.remove('sp');t.style.setProperty('--ry',((x-.5)*16).toFixed(2));t.style.setProperty('--rx',((.5-y)*16).toFixed(2));t.style.setProperty('--mx',(x*100).toFixed(1));t.style.setProperty('--my',(y*100).toFixed(1))};
-  el.addEventListener('pointerdown',e=>{if(e.button)return;p={x:e.clientX,y:e.clientY,t:e.timeStamp,vx:0,lx:e.clientX,lt:e.timeStamp};tilt(e);
+  el.addEventListener('pointerdown',e=>{if(e.button)return;p={x:e.clientX,y:e.clientY,t:e.timeStamp,vx:0,lx:e.clientX,lt:e.timeStamp};box=null;tilt(e);
     timer=setTimeout(()=>{if(p&&!p.d){if(h.noFlip&&h.noFlip())return;p.held=true;flip(el);rest()}},450)});
   el.addEventListener('pointermove',e=>{if(!p){if(e.pointerType==='mouse')tilt(e);return}const dx=e.clientX-p.x,dy=e.clientY-p.y;
     if(!h.pan&&!p.d&&!p.held&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){p.d=true;clearTimeout(timer);try{el.setPointerCapture(e.pointerId)}catch(_){}}
@@ -679,34 +699,35 @@ function vHome(){const net=netMonth(),f=frontCard(),rows=byTime(S.tx).slice(0,6)
   <div class="tl">Total balance<button data-act="eye" aria-label="${S.ui.hidden?'Show':'Hide'} balance" aria-pressed="${S.ui.hidden}">${I(S.ui.hidden?'eyeoff':'eye')}</button></div>
   <button class="bal" id="bal" data-act="tri" aria-label="${S.ui.hidden?'Balance hidden':'Total balance '+kr(total())}"></button>
   <div class="delta ${net<0?'neg':''}">${I(net<0?'down':'up')}<b>${kr(net,true)}</b> this month</div>
-  ${S.cards.length?`<div class="stack" id="stack">${S.cards.map(c=>`<div class="slot">${cardHTML(c)}</div>`).join('')}</div>`:`<button class="glass" data-act="open" data-s="add" style="width:100%;aspect-ratio:1.586;margin-top:22px;text-align:center;font-weight:600">Add your first card</button>`}
+  ${S.cards.length?`<div class="stack ${S.cards.length>3?'many':''}" id="stack">${S.cards.map(c=>`<div class="slot">${cardHTML(c)}</div>`).join('')}</div>`:`<button class="glass" data-act="open" data-s="add" style="width:100%;aspect-ratio:1.586;margin-top:22px;text-align:center;font-weight:600">Add your first card</button>`}
   <div class="acts">${act('pay','nfc','Pay','pri')}${act('add','plus','Add card')}${act('import','inn','Import')}${act('freeze','snow',f&&f.frozen?'Unfreeze':'Freeze',f&&f.frozen?'ice':'glass',f&&isPass(f)?'off" disabled data-x="':'')}</div>
   <div class="sec"><h2>Recent activity</h2><button class="link" data-act="tab" data-t="activity">See all</button></div>
   ${rows.length?rows.map((t,i)=>rowHTML(t,i,t.id===newTx?'new':'')).join(''):'<p class="empty">No transactions yet. Tap Import to bring in your bank history.</p>'}</div>`}
 let stackApi=null;
 function mountHome(v){const s=$('#stack',v);if(!s)return;const slots=$$('.slot',s),n=slots.length,ids=S.cards.map(c=>c.id);
-  /* Rear cards peek out above the front one, far enough to read what they are. */
-  const PEEK=[0,45,90],F=PEEK[Math.min(2,n-1)],H=()=>s.clientWidth/1.586,top=k=>F-PEEK[k]-H()*.06*k;
-  const size=()=>{if(s.clientWidth){s.style.height=H()+F+'px';lay()}},depth=i=>order().indexOf(ids[i]);
+  /* Rear cards peek out above the front one, far enough to read what they are. Up to six show; the rest wait behind. */
+  const MX=Math.min(5,n-1),many=n>3,sc=k=>1-(many?.034:.06)*k,dk=k=>k*(many?.055:.13),soft=many?.5:1,cards=slots.map(e=>$('.card',e)),dims=slots.map(e=>$('.dim',e));let W=0,Hh=0,PK=[0],F=0;
+  const H=()=>Hh,top=k=>F-PK[k]-Hh*(1-sc(k)),measure=()=>{W=s.clientWidth;Hh=W/1.586;PK=[0];for(let k=1;k<=MX;k++)PK[k]=PK[k-1]+(many?W*.1405*sc(k):45);F=PK[MX]};
+  const size=()=>{measure();if(W){s.style.height=Hh+F+'px';lay()}},depth=i=>order().indexOf(ids[i]);
   /* pop: depth of the rear card being pointed at; it and those behind it rise. */
-  const lay=(dx=0,pop=0)=>{const o=order();slots.forEach((e,i)=>{if(e._out)return;const d=o.indexOf(ids[i]),k=Math.min(d,2),a=Math.abs(dx),up=pop&&d>=pop?16:0;let tr=`translateY(${top(k)-up}px) scale(${1-.06*k})`;
-      if(dx){if(d===0)tr=`translate(${dx}px,${F}px) rotate(${dx*.028}deg)`;else if(d<=2)tr=`translate(${-dx*.16*d}px,${top(k)+a*.03*d}px) rotate(${-dx*.026*d}deg) scale(${1-.06*k+Math.min(.05,a*.0003)})`}
-      e.style.transform=tr;e.style.zIndex=n-d;e.style.opacity=d>2?0:1;e.style.pointerEvents=d>2?'none':'';$('.dim',e).style.opacity=pop&&d===pop?0:k*.13;const c=$('.card',e),m=S.cards[i];c.tabIndex=d>2?-1:0;c.setAttribute('aria-hidden',d>2?'true':'false');
+  const lay=(dx=0,pop=0)=>{const o=order(),a=Math.abs(dx);slots.forEach((e,i)=>{if(e._out)return;const d=o.indexOf(ids[i]),k=Math.min(d,MX);
+      if(dx){if(d>MX)return;const m=d*soft;e.style.transform=d?`translate(${-dx*.16*m}px,${top(k)+a*.03*m}px) rotate(${-dx*.026*m}deg) scale(${sc(k)+Math.min(.05,a*.0003)})`:`translate(${dx}px,${F}px) rotate(${dx*.028}deg)`;return}
+      e.style.transform=`translateY(${top(k)-(pop&&d>=pop?16:0)}px) scale(${sc(k)})`;e.style.zIndex=n-d;e.style.opacity=d>MX?0:1;e.style.pointerEvents=d>MX?'none':'';dims[i].style.opacity=pop&&d===pop?0:dk(k);const c=cards[i],m=S.cards[i];c.tabIndex=d>MX?-1:0;c.setAttribute('aria-hidden',d>MX?'true':'false');
       c.setAttribute('aria-label',(d?'Bring to front: ':'')+alt(m));c.classList.toggle('front-shadow',d===0);if(d)c.classList.remove('flipped')})};
   let busy=false;
-  const go=(dir,dx=0,vx=0)=>{if(n<2||busy)return lay();const o=order(),e=slots[ids.indexOf(o[0])];if(e._out)return lay();const W=s.clientWidth,X=W*1.12+60,from=e.style.transform,left=Math.max(60,X-Math.abs(dx)),ms=D(Math.min(400,Math.max(210,left/Math.max(1.05,Math.abs(vx)*1.15))));
+  const go=(dir,dx=0,vx=0)=>{if(n<2||busy)return lay();const o=order(),e=slots[ids.indexOf(o[0])];if(e._out)return lay();const X=W*1.12+60,from=e.style.transform,left=Math.max(60,X-Math.abs(dx)),ms=D(Math.min(400,Math.max(210,left/Math.max(1.05,Math.abs(vx)*1.15))));
     o.push(o.shift());S.ui.order=o;save();e._out=1;e.style.zIndex=n+2;e.style.pointerEvents='none';lay();freezeBtn();
     e.animate([{transform:from},{transform:`translate(${dir*X}px,${F+10}px) rotate(${dir*Math.max(11,Math.abs(dx)*.028+7)}deg)`}],{duration:ms,easing:'cubic-bezier(.22,.42,.62,.92)',fill:'forwards'}).onfinish=ev=>{
       /* off screen now: slip it in behind the others, then let it rise into view */
-      e._out=0;const d=Math.min(2,depth(i0(e)));e.style.transition='none';e.style.opacity=0;e.style.zIndex=0;e.style.transform=`translateY(${top(d)+PEEK[d]}px) scale(${1-.06*d-.03})`;ev.target.cancel();void e.offsetWidth;e.style.transition='';lay()}};
+      e._out=0;const d=Math.min(MX,depth(i0(e)));e.style.transition='none';e.style.opacity=0;e.style.zIndex=0;e.style.transform=`translateY(${top(d)+PK[d]}px) scale(${sc(d)-.03})`;ev.target.cancel();void e.offsetWidth;e.style.transition='';lay()}};
   const i0=e=>slots.indexOf(e);
-  const front=i=>{if(busy)return;busy=true;const e=slots[i],k=Math.min(depth(i),2);e.style.transition=`transform ${D(210)}ms cubic-bezier(.3,.7,.3,1)`;e.style.transform=`translateY(${top(k)-H()*.5}px) scale(${1-.03*k}) rotate(-1.5deg)`;$('.dim',e).style.opacity=0;
+  const front=i=>{if(busy)return;busy=true;const e=slots[i],k=Math.min(depth(i),MX);e.style.transition=`transform ${D(210)}ms cubic-bezier(.3,.7,.3,1)`;e.style.transform=`translateY(${top(k)-H()*.5}px) scale(${(1+sc(k))/2}) rotate(-1.5deg)`;$('.dim',e).style.opacity=0;
     setTimeout(()=>{busy=false;e.style.transition='';toFrontOf(ids[i]);lay();freezeBtn()},D(200))};
   slots.forEach((e,i)=>{const c=$('.card',e);
     bindCard(c,{noFlip:()=>depth(i)>0,tap:(x,y)=>depth(i)?front(i):openDetail(ids[i],x,y),drag:dx=>{s.classList.add('drag');lay(dx)},end:(dx,vx)=>{s.classList.remove('drag');void s.offsetWidth;Math.abs(dx)>95||Math.abs(vx)>.55&&Math.abs(dx)>24?go(Math.sign(dx),dx,vx):lay()},key:k=>go(k)});
-    const rise=()=>{const d=depth(i);if(d&&d<3&&!busy&&!s.classList.contains('drag'))lay(0,d)},fall=()=>{if(!busy&&!s.classList.contains('drag'))lay()};
+    const rise=()=>{const d=depth(i);if(d&&d<=MX&&!busy&&!s.classList.contains('drag'))lay(0,d)},fall=()=>{if(!busy&&!s.classList.contains('drag'))lay()};
     c.addEventListener('pointerenter',ev=>ev.pointerType==='mouse'&&!ev.buttons&&rise());c.addEventListener('pointerdown',rise);c.addEventListener('pointerleave',fall);c.addEventListener('pointercancel',fall);c.addEventListener('focus',()=>c.matches(':focus-visible')&&rise());c.addEventListener('blur',fall)});
-  s.classList.add('drag');size();void s.offsetWidth;s.classList.remove('drag');stackApi={size}}
+  s.classList.add('drag');size();void s.offsetWidth;s.classList.remove('drag');stackApi={size,geo:()=>({MX,PK,F,W,H:Hh,sc,dk})}}
 function freezeBtn(){const b=$('#v-home [data-act=freeze]'),f=frontCard();if(!b||!f)return;b.disabled=isPass(f);b.classList.toggle('off',b.disabled);b.children[0].className='c '+(f.frozen?'ice':'glass');b.children[1].textContent=f.frozen?'Unfreeze':'Freeze'}
 
 /* ── cards ── */
@@ -756,7 +777,7 @@ function vProf(){const n=S.cards.length,step=n>1?Math.min(52,(Math.min(430,inner
   <button class="ln" data-act="open" data-s="currency"><span>Currency</span><span class="v2">${cur()}</span></button>
   <button class="ln" data-act="open" data-s="import"><span>Import history</span><span class="v2">CSV, Excel, OFX</span></button>
   <button class="ln" data-act="open" data-s="editor"><span>Editor</span><span class="v2">Balance and history</span></button></div>
-  ${AC?'<button class="outb" data-act="logout">Log out</button>':'<button class="go sec2" style="margin-top:20px" data-act="login">Log in or create account</button><p class="note" style="text-align:center;margin-bottom:14px">With an account your phone and computer show the same cards.</p>'}<p class="ver">Wallet ${VERSION}<br>A personal project, not made by Apple or any bank.</p>`}
+  ${AC?'<button class="outb" data-act="logout">Log out</button>':'<button class="go sec2" style="margin-top:20px" data-act="login">Log in or create account</button><p class="note" style="text-align:center;margin-bottom:14px">With an account your phone and computer show the same cards.</p>'}<p class="ver" data-act="diag">Wallet ${VERSION}<br>A personal project, not made by Apple or any bank.</p>`}
 
 /* ── navigation ── */
 const V={home:[vHome,mountHome],cards:[vCards,mountCards],activity:[vAct],insights:[vIns],profile:[vProf]};
@@ -764,7 +785,7 @@ function render(enter){const v=$('#v-'+tab);v.innerHTML=V[tab][0]();V[tab][1]&&V
   if(enter){v.scrollTop=0;v.classList.add('enter');clearTimeout(v._e);v._e=setTimeout(()=>v.classList.remove('enter'),900)}
   if(tab==='home'){const t=total();runBal($('#bal'),enter==='cold'?0:lastTotal??t,t,enter==='cold'?900:500);lastTotal=t}newTx=null}
 let hop=0;
-function setTab(t,enter=true){const a=TABS.findIndex(x=>x[0]===tab),was=$('.view.on');tab=V[t]?t:'home';const i=TABS.findIndex(x=>x[0]===tab),v=$('#v-'+tab),my=++hop;$('#tabs').style.setProperty('--t',i);
+function setTab(t,enter=true){const a=TABS.findIndex(x=>x[0]===tab),was=$('.view.on');tab=V[t]?t:'home';const i=TABS.findIndex(x=>x[0]===tab),v=$('#v-'+tab),my=++hop;{const T=$('#tabs');if(T.style.getPropertyValue('--t')!=i){T.classList.add('moving');clearTimeout(T._m);T._m=setTimeout(()=>T.classList.remove('moving'),620)}T.style.setProperty('--t',i)}
   $$('#tabs button').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-current',j===i?'page':'false')});$('#sky').classList.toggle('soft',tab!=='home');
   const show=()=>{if(my!==hop)return;$$('.view').forEach(o=>{o.getAnimations().forEach(x=>x.cancel());o.classList.toggle('on',o===v)})};
   if(enter!==true||!was||was===v||RM.matches){render(enter);show()}
@@ -778,8 +799,8 @@ function route(cold){let[t,...r]=decodeURIComponent(location.hash.slice(1)).spli
 const valid=(n,id)=>n==='statement'||n==='more'||n==='card'?!!card(id)||n==='card'&&id==='demo-new':n==='tx'?!!tx(id):n==='txedit'?id==='new'||!!tx(id):n!=='purchase';
 
 /* ── sheets ── */
-function inertAll(){const n=layers.length;$('#stage').inert=$('#tabs').inert=n>0;layers.forEach((l,i)=>l.el.inert=i<n-1)}
-const kill=l=>{l.el.remove();const i=layers.indexOf(l);if(i>=0)layers.splice(i,1);inertAll()};
+function inertAll(){const n=layers.length;$('#stage').inert=$('#tabs').inert=n>0;layers.forEach((l,i)=>l.el.inert=i<n-1);const t=n&&layers[n-1];document.documentElement.style.setProperty('--seam',!t||/^(pay|declined)$/.test(t.name)?'#06060A':t.name==='detail'?'#0E0E12':t.name==='pass'?'#000':'#1D1D25')}
+const kill=l=>{l.fly&&l.fly.cancel();if(l.src)l.src.style.visibility='';$$('canvas',l.el).forEach(c=>c.width=c.height=0);l.el.remove();const i=layers.indexOf(l);if(i>=0)layers.splice(i,1);inertAll()};
 function addLayer(name,id,html){const el=document.createElement('div');el.className='layer';el.innerHTML=html;$('#layers').append(el);const l={name,id,el,back:document.activeElement};layers.push(l);inertAll();return l}
 const grab=t=>`<div class="grab"><div class="top"><h1 class="el">${t}</h1><button class="x" data-act="close" aria-label="Close"><span>${I('x')}</span></button></div></div>`;
 function openSheet(name,id,instant){$('#toast').classList.remove('on');const d=SH[name],l=addLayer(name,id,`<div class="scrim" data-act="close"></div><div class="sheet ${d.full?'full':''}" role="dialog" aria-modal="true" tabindex="-1">${grab(typeof d.title==='function'?d.title(id):d.title)}<div class="bd"></div></div>`);
@@ -790,9 +811,9 @@ function closeTop(cb){const l=layers[layers.length-1];if(!l||l.closing)return;l.
   l.el.classList.remove('on');const a=l.sh.animate([{transform:l.sh.style.transform||'none'},{transform:'translateY(100%)'}],{duration:D(280),easing:'cubic-bezier(.4,0,.7,.4)',fill:'forwards'});a.onfinish=()=>done(l,cb)}
 function done(l,cb){kill(l);if(l.back&&l.back.isConnected)l.back.focus({preventScroll:true});setHash();cb&&cb()}
 function dragClose(l){const g=$('.grab',l.sh);let p=null;
-  g.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;p={y:e.clientY,ly:e.clientY,lt:e.timeStamp,v:0};g.setPointerCapture(e.pointerId);l.sh.style.transition='none'});
-  g.addEventListener('pointermove',e=>{if(!p)return;let d=e.clientY-p.y;const h=l.sh.offsetHeight,m=h*.4;p.v=(e.clientY-p.ly)/Math.max(1,e.timeStamp-p.lt);p.ly=e.clientY;p.lt=e.timeStamp;d=d<0?0:d>m?m+(d-m)*.25:d;p.d=d;l.sh.style.transform=`translateY(${d}px)`});
-  const up=()=>{if(!p)return;const q=p;p=null;if((q.d||0)>Math.min(150,l.sh.offsetHeight*.24)||q.v>.7&&q.d>30)closeTop();else{l.sh.style.transition=`transform ${D(400)}ms var(--spring)`;l.sh.style.transform=''}};
+  g.addEventListener('pointerdown',e=>{if(e.target.closest('button')||l.closing)return;l.sh.getAnimations().forEach(a=>a.finish());p={y:e.clientY,ly:e.clientY,lt:e.timeStamp,v:0,h:l.sh.offsetHeight};g.setPointerCapture(e.pointerId);l.sh.style.transition='none'});
+  g.addEventListener('pointermove',e=>{if(!p)return;let d=e.clientY-p.y;const m=p.h*.4;p.v=(e.clientY-p.ly)/Math.max(1,e.timeStamp-p.lt);p.ly=e.clientY;p.lt=e.timeStamp;d=d<0?0:d>m?m+(d-m)*.25:d;p.d=d;l.sh.style.transform=`translateY(${d}px)`});
+  const up=()=>{if(!p)return;const q=p;p=null;if((q.d||0)>Math.min(150,q.h*.24)||q.v>.7&&q.d>30)closeTop();else{l.sh.style.transition=`transform ${D(320)}ms var(--geo)`;l.sh.style.transform=''}};
   g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)}
 function refresh(){render();layers.forEach(l=>l.live&&l.draw())}
 
@@ -830,16 +851,16 @@ function openDetail(id,x,y,instant){if(layers.length&&!instant)return;const c=ca
   w.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){cr.scrollBy({left:(e.key==='ArrowRight'?1:-1)*step(),behavior:RM.matches?'auto':'smooth'})}});
   const R=src&&src.getBoundingClientRect(),st=$('#stage');st.classList.add('behind');
   if(!instant&&!RM.matches){const E='cubic-bezier(.2,.85,.2,1)';$('.cbg',w).animate([{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});$('.cph',w).animate([{opacity:0},{opacity:1}],{duration:260,delay:140,fill:'backwards'});
-    l.sh.animate([{transform:'translateY(46%)',opacity:0},{opacity:1,offset:.3},{transform:'none',opacity:1}],{duration:420,delay:110,easing:E,fill:'backwards'});cr.animate([{opacity:0},{opacity:1}],{duration:200,delay:150,fill:'backwards'});cr.animate([{opacity:0},{opacity:1}],{duration:200,delay:150,fill:'backwards'});if(R)fly(l,c,R,cpEl(l).getBoundingClientRect(),440,E,src)}
+    l.sh.animate([{transform:'translateY(46%)',opacity:0},{opacity:1,offset:.3},{transform:'none',opacity:1}],{duration:420,delay:110,easing:E,fill:'backwards'});cr.animate([{opacity:0},{opacity:1}],{duration:200,delay:150,fill:'backwards'});if(R)fly(l,c,R,cpEl(l).getBoundingClientRect(),440,E,src)}
   w.focus({preventScroll:true});dragClose(l);setHash()}
 const cpEl=l=>$(`.cpc [data-card="${l.id}"]`,l.el);
 /* The card itself travels between the page and the panel. One element moves, nothing is stretched or swapped mid-way. */
-function fly(l,c,R,Q,ms,e,src,back){const k=document.createElement('div'),ar=$('#app').getBoundingClientRect(),to=back?R:Q,rl=cpEl(l),f=rl&&rl.classList.contains('flipped');k.className='clone';k.style.cssText=`left:${to.left-ar.left}px;top:${to.top-ar.top}px;width:${to.width}px`;k.innerHTML=cardHTML(c,'front-shadow'+(f?' flipped':''));k.inert=true;l.el.append(k);
+function fly(l,c,R,Q,ms,e,src,back){if(l.fly){l.fly.cancel();$$('.clone',l.el).forEach(x=>x.remove())}l.src=src;const k=document.createElement('div'),ar=$('#app').getBoundingClientRect(),to=back?R:Q,rl=cpEl(l),f=rl&&rl.classList.contains('flipped');k.className='clone';k.style.cssText=`left:${to.left-ar.left}px;top:${to.top-ar.top}px;width:${to.width}px`;k.innerHTML=cardHTML(c,'front-shadow'+(f?' flipped':''));k.inert=true;l.el.append(k);
   const m=(a,b)=>`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width})`;src&&(src.style.visibility='hidden');if(rl)rl.style.visibility='hidden';
   if(f)requestAnimationFrame(()=>$('.card',k).classList.remove('flipped'));
-  return k.animate(back?[{transform:m(Q,R)},{transform:'none'}]:[{transform:m(R,Q)},{transform:'none'}],{duration:ms,easing:e,fill:'both'}).finished.then(()=>{if(back)return;if(rl)rl.style.visibility='';src&&(src.style.visibility='');k.remove()},()=>{})}
+  l.fly=k.animate(back?[{transform:m(Q,R)},{transform:'none'}]:[{transform:m(R,Q)},{transform:'none'}],{duration:ms,easing:e,fill:'both'});return l.fly.finished.then(()=>{if(back)return;l.fly=null;if(rl)rl.style.visibility='';src&&(src.style.visibility='');k.remove()},()=>{})}
 function closeDetail(l,cb){const st=$('#stage'),c=card(l.id);if(c&&tab==='home'&&order()[0]!==l.id){toFrontOf(l.id);render()}
-  const src=c&&cardEl(l.id),q=cpEl(l),Q=q&&q.getBoundingClientRect();st.style.transition='none';st.classList.remove('behind');let R=src&&src.getBoundingClientRect();if(R&&(R.top<40||R.bottom>innerHeight-40)){src.scrollIntoView({block:'center'});R=src.getBoundingClientRect()}
+  const src=c&&cardEl(l.id),q=cpEl(l),Q=q&&q.getBoundingClientRect();st.style.transition='none';st.classList.remove('behind');let R=src&&src.getBoundingClientRect();if(R&&(R.top<40||R.bottom>app.clientHeight-40)){src.scrollIntoView({block:'center'});R=src.getBoundingClientRect()}
   st.classList.add('behind');void st.offsetWidth;st.style.transition=`transform ${D(340)}ms var(--geo),opacity ${D(220)}ms ease-out ${D(130)}ms`;st.classList.remove('behind');setTimeout(()=>st.style.transition='',D(360));
   const end=()=>{if(src)src.style.visibility='';done(l,cb)};
   if(RM.matches||!R||!Q)return void(l.el.animate([{opacity:1},{opacity:0}],{duration:D(220),fill:'forwards'}).onfinish=end);
@@ -1040,6 +1061,7 @@ const said=t=>{const b=$('[data-act=savebal]',topL().bd);b.textContent=t;setTime
 let taps=[];
 /* ── actions ── */
 const A={
+ diag:()=>{const e=document.createElement('i');e.style.cssText='position:absolute;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';app.append(e);const c=getComputedStyle(e);toast(`Screen ${screen.width} × ${screen.height}, window ${innerHeight}, app ${app.clientHeight}, edges ${parseFloat(c.paddingTop)} and ${parseFloat(c.paddingBottom)}${HOME?'':', in a browser'}`);e.remove()},
  tab:b=>{if(b.dataset.t!==tab){shown=120;insM=null;setTab(b.dataset.t)}else $('#v-'+tab).scrollTo({top:0,behavior:RM.matches?'auto':'smooth'})},
  open:b=>openSheet(b.dataset.s,b.dataset.id),close:()=>closeTop(),
  eye:b=>{S.ui.hidden=!S.ui.hidden;save();$('#hroot').classList.toggle('hid',S.ui.hidden);b.innerHTML=I(S.ui.hidden?'eyeoff':'eye');b.setAttribute('aria-pressed',S.ui.hidden);b.setAttribute('aria-label',(S.ui.hidden?'Show':'Hide')+' balance');$('#bal').setAttribute('aria-label',S.ui.hidden?'Balance hidden':'Total balance '+kr(total()))},
@@ -1087,14 +1109,18 @@ const A={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;if(b.classList.contains('act')){b.classList.remove('fl');void b.offsetWidth;b.classList.add('fl')}A[b.dataset.act](b,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&layers.length)closeTop()});
 addEventListener('hashchange',()=>{if(location.hash!==hashNow)route()});
-addEventListener('resize',()=>stackApi&&stackApi.size());
+addEventListener('resize',()=>{if(app.classList.contains('flying')){flown&&(Math.abs(app.clientWidth-flown[0])>2||Math.abs(app.clientHeight-flown[1])>2)&&stopIntro&&stopIntro()}else stackApi&&stackApi.size()});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('touchstart',()=>{},{passive:true});
 
 /* ── boot ── */
-/* iOS lays a home screen app out one status bar short of the screen. Use the whole screen. */
-function fit(){const h=screen.height,d=h-innerHeight,e=document.documentElement;if(navigator.standalone!==true||innerWidth>innerHeight)return;if(d>0&&d<=120){e.style.setProperty('--H',h+'px');e.classList.add('tall')}else if(d<=0)e.classList.remove('tall')}
-fit();addEventListener('resize',fit);
+/* Home Screen app: check that iOS did give the app the whole screen, and settle on the edge when it did not. */
+const HOME=navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,typing=()=>/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||'');let seatT;
+function seat(){clearTimeout(seatT);if(!HOME||typing())return;if(app.classList.contains('flying'))return void(seatT=setTimeout(seat,400));const e=document.documentElement,cut=document.body.clientHeight-innerHeight,short=innerWidth<innerHeight&&cut>4&&cut<=100;
+  if(short===e.classList.contains('cutoff'))return;e.style.setProperty('--cut',cut+'px');e.classList.toggle('cutoff',short);sky();stackApi&&stackApi.size()}
+const seatSoon=ms=>{if(HOME){clearTimeout(seatT);seatT=setTimeout(seat,ms)}};addEventListener('resize',()=>seatSoon(1000));
+/* the page itself never scrolls; iOS can leave it shifted after the keyboard */
+const level=()=>{if((scrollY||document.documentElement.scrollTop)&&!typing())scrollTo(0,0)};addEventListener('scroll',level,{passive:true});document.addEventListener('focusout',()=>setTimeout(level,80));
 /* ── the film ──
    The clip holds only the wallet and the cards, with their transparency packed beside the picture, so it plays over the app's own sky.
    Halfway through, the real cards of the Home page take over from the filmed ones, in the same place at the same time, and fly on to their slots.
@@ -1107,47 +1133,59 @@ function filmed(i,t){const b=io(seg(t,.95,1.95)),a=1-Math.pow(1-seg(t,-.12,1.25)
   wt=[wt[0],wt[1]-22*c+.12*Math.sin(t*2.2),wt[2]+6*c];we=[we[0]+.9*c,we[1],we[2]+.03*Math.sin(t*1.7)];const wr=mat(we),s=1.02+(5-i)*.085,u=seg(t,s,s+1.08),e1=io(Math.min(1,u/.56)),e2=io(Math.min(1,Math.max(0,(u-.33)/.67))),l=[0,-.9+.42*i+7.4*e1,.42-.168*i],p0=[0,1,2].map(k=>wr[k]*l[0]+wr[k+3]*l[1]+wr[k+6]*l[2]+wt[k]),f=Math.sin(t*1.9+i*1.1);
   const p=m3(p0,[Math.sin(i*1.9+.4)*.55,-1.7+i*2.32+.16*f,2.8-i*2.25-(i?1.35:0)],e2),r=m3(we,[-.33+.03*f,.20*Math.cos(i*1.35+.2)+.05*Math.sin(t*1.5+i),.085*Math.sin(i*2.1+.5)],e2),up=Math.sin(Math.PI*e2);p[2]+=.7*up;r[1]-=.30*up;return{p,r}}
 let filmUrl=null;
-const getFilm=()=>filmUrl??=!vid.isConnected||RM.matches?Promise.reject():/^http/.test(location.protocol)?fetch('intro.mp4?4').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>URL.createObjectURL(new Blob([b],{type:'video/mp4'}))):Promise.resolve('intro.mp4');
+const getFilm=()=>filmUrl??=!vid.isConnected||RM.matches?Promise.reject():/^http/.test(location.protocol)?fetch('intro.mp4?5').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>URL.createObjectURL(new Blob([b],{type:'video/mp4'}))):Promise.resolve('intro.mp4');
 const late=ms=>new Promise((_,j)=>setTimeout(()=>j(new Error('late')),ms));
+/* Loaded and opened as early as possible, so that nothing but play() is left when the intro starts. */
+let opened=null;const openFilm=()=>opened??=getFilm().then(u=>new Promise((res,rej)=>{if(!vid.isConnected)return rej(new Error('gone'));vid.onloadedmetadata=()=>res();vid.onerror=()=>rej(new Error('film'));vid.src=u;vid.load()}));
 /* A first touch lets the clip play later even in Low Power Mode. */
-let primed=false;function prime(){if(primed||!vid.isConnected||RM.matches)return;primed=true;getFilm().then(u=>{if(vid.src||app.classList.contains('flying'))return;vid.src=u;const p=vid.play();p&&p.then(()=>{if(!playing){vid.pause();vid.currentTime=0}},()=>{})},()=>{})}
+let primed=false;function prime(){if(primed||!vid.isConnected||RM.matches)return;primed=true;openFilm().then(()=>{if(app.classList.contains('flying'))return;const p=vid.play();p&&p.then(()=>{if(!playing){vid.pause();vid.currentTime=0}},()=>{})},()=>{})}
 let playing=false;
 function projector(){const g=cvs.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false});if(!g)return null;const W=vid.videoWidth,H=vid.videoHeight,w=Math.round((W-8)/1.5);cvs.width=w;cvs.height=H;
   const pr=g.createProgram();[[g.VERTEX_SHADER,'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'],[g.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform sampler2D t;void main(){vec3 c=texture2D(t,vec2(min(v.x*${w}.,${w}.-.5)/${W}.,v.y)).rgb;float a=smoothstep(.03,.97,texture2D(t,vec2((${w+8}.+v.x*${W-w-8}.)/${W}.,min(v.y*.5,.5-.5/${H}.))).r);gl_FragColor=vec4(min(c,vec3(a)),a);}`]].forEach(([k,s])=>{const o=g.createShader(k);g.shaderSource(o,s);g.compileShader(o);g.attachShader(pr,o)});
   g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))return null;g.useProgram(pr);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.bindAttribLocation(pr,0,'p');g.vertexAttribPointer(g.getAttribLocation(pr,'p'),2,g.FLOAT,false,0,0);
   g.bindTexture(g.TEXTURE_2D,g.createTexture());for(const[k,x]of[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,x);g.viewport(0,0,w,H);
+  g.texImage2D(g.TEXTURE_2D,0,g.RGB,W,H,0,g.RGB,g.UNSIGNED_BYTE,null);g.drawArrays(g.TRIANGLES,0,3);
   return{draw(){g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,vid);g.drawArrays(g.TRIANGLES,0,3)},end(){const x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}}
 const endFilm=()=>{if(!vid.isConnected)return;try{vid.pause();vid.removeAttribute('src');vid.load()}catch(e){}filmUrl&&filmUrl.then(u=>/^blob/.test(u)&&URL.revokeObjectURL(u),()=>{});filmUrl=null;vid.remove();cvs.remove()};
+let flown=null;
 /* header, balance, buttons, rows and tab bar arrive in order */
 let cold=null;
 function rise(quick){const h=$('#hroot'),L=[...h.children].flatMap(e=>e.id==='stack'?[]:e.classList.contains('acts')?[...e.children]:[e]).filter(e=>e.getBoundingClientRect().top<innerHeight),E='cubic-bezier(.2,.8,.2,1)';
   return[...L.map((e,i)=>e.animate([{opacity:0,transform:`translateY(${i<4?-10:16}px)`},{opacity:1,transform:'none'}],{duration:520,delay:quick?0:Math.min(i,9)*42,easing:E,fill:'backwards'})),$('#tabs').animate([{opacity:0,transform:'translateY(46px)'},{opacity:1,transform:'none'}],{duration:640,delay:quick?0:160,easing:E,fill:'backwards'})]}
 function chrome(quick){app.classList.remove('hush','film');const c=cold;cold=null;if(RM.matches||tab!=='home'){c&&c.forEach(a=>a.cancel());return}c?c.forEach(a=>{if(quick)a.playbackRate=2;a.play()}):rise(quick);runBal($('#bal'),0,total(),900);lastTotal=total()}
 let stopIntro=null;
-async function intro(){if(RM.matches||tab!=='home'||layers.length||!$('#stack')){chrome(true);endFilm();return}
-  app.classList.add('hush','film','flying');let pj=null,t=2.24,A=null,over=false,rev=false;const s=$('#stack'),ar=app.getBoundingClientRect(),f=Math.max(ar.width/1168,ar.height/2528)*1264/Math.tan(14*Math.PI/180),cx=ar.width/2,cy=ar.height/2;
+async function intro(){if(RM.matches||document.hidden||tab!=='home'||layers.length||!$('#stack')){chrome(true);endFilm();return}
+  app.classList.add('hush','film','flying');flown=[app.clientWidth,app.clientHeight];let pj=null,proj=null,seen=false,t=2.24,A=null,over=false,rev=false;const s=$('#stack'),ar=app.getBoundingClientRect(),f=Math.max(ar.width/1168,ar.height/2528)*1264/Math.tan(14*Math.PI/180),cx=ar.width/2,cy=ar.height/2;
   /* who plays whom: the owner's card in the same design, or a stand-in that slips behind the stack */
-  const cast=()=>{const o=order(),ids=S.cards.map(c=>c.id),all=$$('.slot',s),used=new Set;A=[];app.classList.remove('hush');s.classList.add('drag');s.style.pointerEvents='none';
+  const geo=stackApi.geo(),cast=()=>{const o=order(),ids=S.cards.map(c=>c.id),all=$$('.slot',s),used=new Set;A=[];app.classList.remove('hush');s.classList.add('drag');s.style.pointerEvents='none';
     FILM.forEach((y,i)=>{const id=o.find(k=>card(k).style===y&&!used.has(k));let e;if(id){used.add(id);e=all[ids.indexOf(id)]}else{e=document.createElement('div');e.className='slot';e.inert=true;e.innerHTML=`<div class="card s-${y}"><div class="tilt"><div class="face"><div class="tex"></div>${artHTML(y)}<div class="edge"></div><div class="dim"></div></div></div></div>`;s.append(e)}A.push({e,i,d:id?o.indexOf(id):9,temp:!id})});
-    o.slice(0,3).forEach((id,d)=>{if(!used.has(id)){const e=all[ids.indexOf(id)];A.push({e,i:5,d,late:1})}});all.forEach((e,j)=>{if(!A.some(a=>a.e===e))e.style.opacity=0});
-    const S0=s.getBoundingClientRect(),W=s.clientWidth,H=W/1.586,n=Math.min(2,S.cards.length-1),pk=[0,45,90];A.forEach(a=>{const k=Math.min(a.d,n),z=1-.06*k,D=8.56*f/(W*z);a.k=k;a.q=[(S0.left-ar.left+W/2-cx)*D/f,-(S0.top-ar.top+pk[n]-pk[k]-H*.06*k+H-z*H/2-cy)*D/f,56-D];a.dim=$('.dim',a.e);a.e.style.transformOrigin='0 0';a.e.style.willChange='transform'});
+    o.slice(0,geo.MX+1).forEach((id,d)=>{if(!used.has(id)){const e=all[ids.indexOf(id)];A.push({e,i:5,d,late:1})}});all.forEach((e,j)=>{if(!A.some(a=>a.e===e))e.style.opacity=0});
+    const S0=s.getBoundingClientRect(),W=s.clientWidth,H=W/1.586,n=geo.MX,pk=geo.PK;A.forEach(a=>{const k=Math.min(a.d,n),z=geo.sc(k),D=8.56*f/(W*z);a.k=k;a.q=[(S0.left-ar.left+W/2-cx)*D/f,-(S0.top-ar.top+pk[n]-pk[k]+z*H/2-cy)*D/f,56-D];a.dim=$('.dim',a.e);a.e.style.transformOrigin='0 0';a.e.style.willChange='transform'});
     A.W=W;A.H=H;A.sx=S0.left-ar.left;A.sy=S0.top-ar.top};
   const place=()=>{s.style.opacity=Math.max(.004,pj?io(seg(t,2.24,2.46)):io(seg(t,2.28,2.6)));for(const a of A){const j=a.late?1:a.i,c=2.5+j*.035,g=io(seg(t,c,c+.88)),w=Math.sin(Math.PI*g),o=filmed(a.i,t);let{p,r}=o;const rk=Math.min(a.d,6);
       if(a.late){p=[p[0],p[1]-1.5,p[2]-3];a.e.style.opacity=io(seg(g,.12,.5))}else a.e.style.opacity=a.temp?1-io(seg(g,.72,.97)):1;
       p=m3(p,a.q,g);p[2]+=(5-mix(a.i,rk,g))*.55*w;p[0]+=(a.i%2?-1:1)*.7*w*(1+.8*Math.min(3,Math.abs(rk-a.i)));r=m3(r,[0,0,0],g);r[1]-=.16*w;
-      a.e.style.zIndex=g<.5?20-a.i-(a.late?9:0):40-a.d;a.dim.style.opacity=a.k*.13*g;
+      a.e.style.zIndex=g<.5?20-a.i-(a.late?9:0):40-a.d;a.dim.style.opacity=geo.dk(a.k)*g;
       const R=mat(r),u=8.56/A.W,q=[0,1,2].map(k=>R[k]*-4.28+R[k+3]*A.H/2*u+p[k]),dw=56-p[2],col=(v,k)=>{const wv=(k?56:0)-v[2];return[(f*v[0]+(cx-A.sx)*wv)/dw,(-f*v[1]+(cy-A.sy)*wv)/dw,wv/dw]};
       const X=col([R[0]*u,R[1]*u,R[2]*u],0),Y=col([-R[3]*u,-R[4]*u,-R[5]*u],0),C=col(q,1);a.e.style.transform=`matrix3d(${[X[0],X[1],0,X[2],Y[0],Y[1],0,Y[2],0,0,1,0,C[0],C[1],0,C[2]].map(v=>+v.toFixed(9)).join()})`}};
-  const finish=quick=>{if(over)return;over=true;stopIntro=null;if(!rev){app.classList.remove('hush');chrome(quick)}if(A)A.forEach(a=>{if(a.temp)a.e.remove();a.e.style.transformOrigin=a.e.style.willChange=''});s.style.opacity='';s.style.pointerEvents='';s.classList.add('drag');stackApi.size();
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{s.classList.remove('drag');app.classList.remove('flying')}));if(quick&&vid.isConnected)cvs.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}).onfinish=()=>{pj&&pj.end();endFilm()};else{pj&&pj.end();endFilm()}};stopIntro=()=>finish(true);
+  /* The page is already in place when this runs. The film, its video and the extra layers are put away a moment later, when nothing moves. */
+  const finish=quick=>{if(over)return;over=true;stopIntro=null;if(!rev){app.classList.remove('hush');chrome(quick)}if(A)A.forEach(a=>{if(a.temp)a.e.remove();a.e.style.transformOrigin=''});s.style.opacity='';s.style.pointerEvents='';s.classList.add('drag');stackApi&&stackApi.size();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{s.classList.remove('drag');app.classList.remove('flying')}));if(quick)cvs.animate([{opacity:+getComputedStyle(cvs).opacity},{opacity:0}],{duration:200,fill:'forwards'});
+    setTimeout(()=>{A&&A.forEach(a=>a.e.style.willChange='');endFilm();proj&&proj.end()},quick?260:600)};stopIntro=()=>finish(true);
   /* draw every card once, unseen, so nothing has to be painted while the film runs */
   cast();place();cold=rise();cold.forEach(a=>a.pause());app.classList.remove('film');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,30))));
-  if(vid.isConnected)try{const u=await Promise.race([getFilm(),late(2600)]);if(!vid.src)vid.src=u;playing=true;vid.currentTime&&(vid.currentTime=0);await Promise.race([vid.play(),late(1800)]);if(!vid.videoWidth)throw 0;pj=projector();if(pj){pj.draw();cvs.animate([{opacity:0},{opacity:1}],{duration:260})}}catch(e){pj=null}
+  if(over)return;cvs.style.opacity=0;if(vid.isConnected)try{await Promise.race([openFilm(),late(2600)]);if(over)return;if(!vid.videoWidth)throw 0;pj=proj=projector();playing=true;if(vid.currentTime)vid.currentTime=0;await Promise.race([vid.play(),late(1500)])}catch(e){pj=null}
   if(over||!app.classList.contains('flying'))return;const rv='requestVideoFrameCallback'in vid;let base=pj?null:performance.now()-2280,idle=0,prev=performance.now(),mt=0;t=pj?0:2.28;
-  const onF=(n,m)=>{if(over||!pj)return;try{pj.draw()}catch(e){pj=null;return}mt=m.mediaTime;idle=0;vid.requestVideoFrameCallback(onF)};if(pj&&rv)vid.requestVideoFrameCallback(onF);
-  const tick=now=>{if(over)return;if(now-prev>400&&base!=null)base+=now-prev-16;if(!s.isConnected)return finish(true);if(base==null){if(!pj)base=now-Math.max(t,2.28)*1000;else{if(!rv){try{pj.draw()}catch(e){pj=null}if(vid.currentTime!==mt){mt=vid.currentTime;idle=0}}t=mt;if(t>=CUT)base=now-t*1000;else if((idle+=Math.min(50,now-prev))>1100){base=now-Math.max(t,2.28)*1000;cvs.style.transition='opacity .3s';cvs.style.opacity=0}}}
-    if(base!=null)t=Math.max(t,(now-base)/1000);if(t>=2.22)place();if(t>=2.9&&!rev){rev=true;chrome()}prev=now;t>=END?finish():requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+  /* the canvas shows itself with its first real frame, never before */
+  const put=()=>{try{pj.draw()}catch(e){pj=null;return}if(!seen){seen=true;cvs.style.opacity='';cvs.animate([{opacity:0},{opacity:1}],{duration:160})}};
+  const onF=(n,m)=>{if(over||!pj)return;if(seen||m.mediaTime<.8){put();mt=m.mediaTime;idle=0}pj&&vid.requestVideoFrameCallback(onF)};if(pj&&rv)vid.requestVideoFrameCallback(onF);
+  const tick=now=>{if(over)return;if(now-prev>400&&base!=null)base+=now-prev-16;if(!s.isConnected)return finish(true);if(base==null){if(!pj)base=now-Math.max(t,2.28)*1000;else{if(!rv&&vid.currentTime!==mt){put();mt=vid.currentTime;idle=0}t=mt;if(t>=CUT)base=now-t*1000;else if((idle+=Math.min(50,now-prev))>1100){base=now-Math.max(t,2.28)*1000;cvs.style.transition='opacity .3s';cvs.style.opacity=0}}}
+    if(base!=null)t=Math.max(t,(now-base)/1000);if(t>=2.22)place();if(pj&&base!=null&&!rv&&vid.currentTime!==mt){put();mt=vid.currentTime}
+    /* the wallet has left the picture: stop feeding the canvas while the page comes in */
+    if(pj&&t>3.16){pj=null;cvs.style.visibility='hidden';try{vid.pause()}catch(e){}}if(t>=2.9&&!rev){rev=true;chrome()}prev=now;t>=END?finish():requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 app.addEventListener('pointerdown',()=>{stopIntro&&stopIntro()});
+/* leaving the app mid-film: come back to Home, not to half an intro */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopIntro&&stopIntro();else seatSoon(1000)});
 /* ── account: a name and a five digit PIN ──
    Only this function is ever contacted. It keeps one copy of the cards and history per account, so every device shows the same. */
 const API='https://jykjcrvefcjohhisgjuo.supabase.co/functions/v1/wallet';
@@ -1187,9 +1225,12 @@ function show(html,dir=1){const had=!gate.hidden;while(layers.length)kill(topL()
 function leaveGate(film){const g=$('.gs',gate);gate.inert=true;g.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(1.04)'}],{duration:D(230),easing:'ease-in',fill:'forwards'}).onfinish=()=>{gate.hidden=true;gate.inert=false;gate.innerHTML='';$('#sky').classList.toggle('soft',tab!=='home');if(gateDirty){gateDirty=false;render()}if(film)intro();else chrome(true)}}
 const backB=b=>b?`<button class="round gx" data-g="back" aria-label="Back"><span class="glass">${I('back')}</span></button>`:'';
 function welcome(dir){const g=show(`<div class="gfan" aria-hidden="true">${[['amex-platinum',-13],['revolut',0],['sbn',13]].map(([s,r],i)=>miniHTML({style:s},`--r:${r}deg;--i:${i}`)).join('')}</div><h1>Your cards,<br>on every device</h1><p>Make an account with a name and a five digit PIN. Log in with it anywhere and everything is there.</p><button class="go pri" data-g="new">Create account</button><button class="go sec2" data-g="in">Log in</button><button class="gl2" data-g="skip">Use without an account</button>`,dir);g.classList.add('gw');
-  g.onclick=e=>{const k=e.target.closest('[data-g]')?.dataset.g;if(!k)return;prime();if(k==='skip'){LS('wallet.skip','1');leaveGate(true)}else askName(k==='new')}}
+  g.onclick=e=>{const k=e.target.closest('[data-g]')?.dataset.g;if(!k)return;if(k==='skip'){LS('wallet.skip','1');leaveGate(true)}else askName(k==='new')}}
 function askName(fresh,v=''){const sample=S.profile.first==='Noah'&&S.profile.last==='Lind',g=show(`${backB(1)}<h1>${fresh?'What’s your name?':'Log in'}</h1><p>${fresh?'You use it together with your PIN to log in. The cards on this device are saved to your account.':'The cards on this device are replaced with the ones in your account.'}</p><input class="bigin" name="gname" maxlength="40" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Name" aria-label="Name" value="${esc(v||(fresh&&!sample?S.profile.first:''))}"><p class="ge" role="alert"></p><button class="go" data-g="next">Continue</button>`);g.classList.add('gn');
-  const i=$('input',g),next=()=>{const n=i.value.replace(/\s+/g,' ').trim();if(n.length<2){$('.ge',g).textContent=WHY.name;return i.focus()}fresh?newPin(n):loginPin(n)};i.onkeydown=e=>e.key==='Enter'&&next();i.oninput=()=>$('.ge',g).textContent='';setTimeout(()=>i.isConnected&&i.focus(),D(330));
+  const i=$('input',g),next=()=>{const n=i.value.replace(/\s+/g,' ').trim();if(n.length<2){$('.ge',g).textContent=WHY.name;return i.focus()}fresh?newPin(n):loginPin(n)};i.addEventListener('keydown',e=>{if(e.key==='Enter')next()});i.oninput=()=>$('.ge',g).textContent='';
+  /* iOS only opens the keyboard for a focus made inside the tap itself. One made later leaves the field focused with no keyboard, and dead to taps. */
+  if(window.event&&/^(click|key)/.test(window.event.type))i.focus({preventScroll:true});
+  i.addEventListener('touchend',()=>{const w=window.visualViewport;if(document.activeElement===i&&w&&w.height>document.body.clientHeight-160){i.blur();i.focus({preventScroll:true})}});
   g.onclick=e=>{const k=e.target.closest('[data-g]')?.dataset.g;if(k==='back')welcome(-1);else if(k==='next')next()};return g}
 /* One pad for every PIN question. done() gets the digits and returns an error to show, or nothing. */
 function pad({title,sub,back,foot,dir,done,note}){let v='',busy=false;const g=show(`${backB(back)}<div class="gp"><h1>${title}</h1><p>${sub}</p><div class="pd">${'<i></i>'.repeat(5)}</div><p class="ge" role="alert">${note||''}</p></div><div class="gk">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-g="${n}">${n}</button>`).join('')}${foot?`<button class="t" data-g="foot">${foot[0]}</button>`:'<span></span>'}<button data-g="0">0</button><button class="t" data-g="del" aria-label="Delete digit">${I('del')}</button></div>`,dir);g.classList.add('gpad');
@@ -1214,16 +1255,21 @@ Object.assign(A,{logout:()=>openSheet('logout'),dologout:b=>logout(b,$('[data-er
  delacct:()=>pad({title:'Delete account',sub:'Enter your PIN to delete it for good. The cards stay on this device only.',back:()=>leaveGate(false),done:async p=>{const r=await call({do:'delete',token:AC.token,pin:p});if(r.error)return why(r);AC=null;keep();setBase('');LS('wallet.skip','1');gateDirty=true;setTimeout(()=>{leaveGate(false);toast('Account deleted','ok')},D(240))}})});
 Object.assign(SH,{logout:{title:'Log out?',html:()=>`<p class="note" style="font-size:16px;margin:2px 0 6px">Your cards stay in your account and are removed from this device. To log in again you need your name, ${esc(AC.name)}, and your PIN.</p><p class="note" data-err role="alert" style="color:var(--bad);min-height:19px;margin:4px 0 12px"></p><button class="go red" data-act="dologout">Log out</button><button class="go sec2" data-act="close">Cancel</button>`},
  account:{title:'Account',html:()=>AC?`<div class="ln"><span class="lo">Name</span><span class="el">${esc(AC.name)}</span></div><div class="ln"><span class="lo">Sync</span><span role="status">${syncText()}</span></div><button class="ln" data-act="asktog" aria-pressed="${!!AC.ask}"><span>Ask for PIN when opening</span><span class="tog ${AC.ask?'on':''}"></span></button><button class="ln" data-act="chpin"><span>Change PIN</span><span class="v2">${I('right')}</span></button><button class="outb" style="margin-top:8px" data-act="delacct">Delete account</button><p class="note" style="text-align:center;margin:0">A name and five digits is lighter protection than an email login. Full card numbers are never stored.</p>`:''}});
-textures();sprites();sky();let skyT;addEventListener('resize',()=>{clearTimeout(skyT);skyT=setTimeout(sky,120)});
+let skyT;addEventListener('resize',()=>{clearTimeout(skyT);skyT=setTimeout(sky,120)});
+sky();requestAnimationFrame(()=>setTimeout(()=>{textures();sprites();
 S=load();if(!S)S=seed();save();
 let dirty=false;S.tx.forEach(t=>{if(t.status==='pending'){t.status='settled';dirty=true}});if(dirty)save();
 if(S.cards.some(c=>c.frozen))makeFrost();
 $('#tabs').innerHTML='<span class="pg"></span><span class="pl"></span>'+TABS.map(([k,l,i])=>`<button data-act="tab" data-t="${k}">${I(i)}<span>${l}</span></button>`).join('');
-route();getFilm().catch(()=>{});
+route();openFilm().catch(()=>{});seatSoon(1500);
 /* Who is this? An account asks for its PIN, a new device offers to log in, and anyone who said no goes straight in. */
 if(AC&&!AC.token)expired();else if(AC&&AC.ask)askPin(true);else if(AC||localStorage.getItem('wallet.skip'))intro();else welcome();
 sync();
-if('serviceWorker'in navigator&&/^https:$|^http:$/.test(location.protocol)&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&/^https:$|^http:$/.test(location.protocol)&&isSecureContext){let fresh=false;navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='new')fresh=true});
+  /* a newer version arrived while this one was open: change over while nobody is looking */
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&fresh&&!layers.length&&!isDirty())location.reload()});
+  setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),3500)}
+}));
 })();
 </script>
 </body>
